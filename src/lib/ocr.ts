@@ -1,0 +1,71 @@
+import Anthropic from "@anthropic-ai/sdk";
+
+function getClient() {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) throw new Error("ANTHROPIC_API_KEY 환경 변수가 설정되지 않았습니다");
+  return new Anthropic({ apiKey });
+}
+
+export interface ReceiptData {
+  storeName: string;
+  items: string;
+  category: string;
+  amount: number;
+  date: string;
+}
+
+export async function parseReceipt(
+  imageBase64: string,
+  mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif"
+): Promise<ReceiptData> {
+  const anthropic = getClient();
+  const response = await anthropic.messages.create({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 1024,
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "image",
+            source: { type: "base64", media_type: mediaType, data: imageBase64 },
+          },
+          {
+            type: "text",
+            text: `이 영수증 이미지를 분석해서 다음 정보를 JSON으로 추출해주세요.
+반드시 아래 형식의 JSON만 응답해주세요. 다른 텍스트는 포함하지 마세요.
+
+{
+  "storeName": "상호명",
+  "items": "구매 항목들 (쉼표로 구분)",
+  "category": "분류 (식비/교통비/숙박비/재료비/인쇄/복사/기타 중 하나)",
+  "amount": 총금액(숫자만),
+  "date": "YYYY-MM-DD 형식의 날짜"
+}
+
+- 금액은 숫자만 입력 (원 단위)
+- 날짜를 알 수 없으면 오늘 날짜 사용
+- 분류는 교회 여름수련회 맥락에서 가장 적합한 것을 선택`,
+          },
+        ],
+      },
+    ],
+  });
+
+  const text =
+    response.content[0].type === "text" ? response.content[0].text : "";
+
+  try {
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error("JSON not found in response");
+    return JSON.parse(jsonMatch[0]) as ReceiptData;
+  } catch {
+    return {
+      storeName: "인식 실패",
+      items: "수동 입력 필요",
+      category: "기타",
+      amount: 0,
+      date: new Date().toISOString().split("T")[0],
+    };
+  }
+}
