@@ -64,6 +64,9 @@ export async function addExpense(expense: ExpenseRecord) {
     "메모": {
       rich_text: [{ text: { content: expense.memo || "" } }],
     },
+    "수지": {
+      select: { name: "지출" },
+    },
   };
 
   if (expense.receiptUrl) {
