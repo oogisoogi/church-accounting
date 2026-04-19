@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { CATEGORIES } from "./constants";
 
 function getClient() {
   const apiKey = process.env.ANTHROPIC_API_KEY;
@@ -19,6 +20,7 @@ export async function parseReceipt(
   mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif"
 ): Promise<ReceiptData> {
   const anthropic = getClient();
+  const categoryList = CATEGORIES.map((c) => `"${c}"`).join(", ");
   const response = await anthropic.messages.create({
     model: "claude-sonnet-4-20250514",
     max_tokens: 1024,
@@ -38,14 +40,15 @@ export async function parseReceipt(
 {
   "storeName": "상호명",
   "items": "구매 항목들 (쉼표로 구분)",
-  "category": "분류 (식비/교통비/숙박비/재료비/인쇄/복사/기타 중 하나)",
+  "category": "분류 - 다음 중 정확히 하나의 값으로만 응답: ${categoryList}",
   "amount": 총금액(숫자만),
   "date": "YYYY-MM-DD 형식의 날짜"
 }
 
 - 금액은 숫자만 입력 (원 단위)
 - 날짜를 알 수 없으면 오늘 날짜 사용
-- 분류는 교회 여름수련회 맥락에서 가장 적합한 것을 선택`,
+- 분류 값은 위 목록의 한국어 문자열을 그대로 사용 (예: "인쇄/복사"는 슬래시 포함 단일 항목)
+- 교회 여름수련회 맥락에서 가장 적합한 분류 선택`,
           },
         ],
       },

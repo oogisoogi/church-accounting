@@ -21,7 +21,59 @@ export interface ExpenseRecord {
   createdAt?: string;
 }
 
-async function notionFetch(path: string, options: RequestInit = {}) {
+type NotionPropertyValue =
+  | { title: Array<{ text: { content: string } }> }
+  | { rich_text: Array<{ text: { content: string } }> }
+  | { select: { name: string } }
+  | { number: number }
+  | { date: { start: string } }
+  | {
+      files: Array<{
+        type: "external";
+        name: string;
+        external: { url: string };
+      }>;
+    };
+
+type NotionFilter = {
+  property: string;
+  select?: { equals: string };
+  date?: { on_or_after?: string; on_or_before?: string };
+};
+
+interface NotionPropertyResponse {
+  title?: Array<{ plain_text?: string }>;
+  rich_text?: Array<{ plain_text?: string }>;
+  select?: { name?: string } | null;
+  number?: number | null;
+  date?: { start?: string } | null;
+  files?: Array<{
+    external?: { url?: string };
+    file?: { url?: string };
+  }>;
+}
+
+interface NotionPage {
+  id: string;
+  created_time?: string;
+  properties: Record<string, NotionPropertyResponse>;
+}
+
+interface NotionQueryResponse {
+  results?: NotionPage[];
+}
+
+interface NotionPageResponse {
+  id?: string;
+}
+
+interface NotionErrorResponse {
+  object: "error";
+  code: string;
+  message: string;
+}
+
+async function notionFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   validateEnv();
   const response = await fetch(`${BASE_URL}${path}`, {
     ...options,
@@ -32,17 +84,17 @@ async function notionFetch(path: string, options: RequestInit = {}) {
       ...options.headers,
     },
   });
-  const data = await response.json();
-  if (data.object === "error") {
-    throw new Error(`Notion API error: ${data.code} - ${data.message}`);
+  const data = (await response.json()) as T | NotionErrorResponse;
+  if ((data as NotionErrorResponse).object === "error") {
+    const err = data as NotionErrorResponse;
+    throw new Error(`Notion API error: ${err.code} - ${err.message}`);
   }
-  return data;
+  return data as T;
 }
 
 // Notion DB에 지출 내역 추가
 export async function addExpense(expense: ExpenseRecord) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const properties: Record<string, any> = {
+  const properties: Record<string, NotionPropertyValue> = {
     "항목": {
       title: [{ text: { content: expense.storeName } }],
     },
@@ -81,7 +133,7 @@ export async function addExpense(expense: ExpenseRecord) {
     };
   }
 
-  const response = await notionFetch("/pages", {
+  const response = await notionFetch<NotionPageResponse>("/pages", {
     method: "POST",
     body: JSON.stringify({
       parent: { database_id: DATABASE_ID },
@@ -97,11 +149,7 @@ export async function getExpenses(filter?: {
   startDate?: string;
   endDate?: string;
 }) {
-  const filters: Array<{
-    property: string;
-    select?: { equals: string };
-    date?: { on_or_after?: string; on_or_before?: string };
-  }> = [];
+  const filters: NotionFilter[] = [];
 
   if (filter?.department) {
     filters.push({
@@ -122,8 +170,10 @@ export async function getExpenses(filter?: {
     });
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const queryBody: any = {
+  const queryBody: {
+    sorts: Array<{ property: string; direction: "ascending" | "descending" }>;
+    filter?: NotionFilter | { and: NotionFilter[] };
+  } = {
     sorts: [{ property: "집행날짜", direction: "descending" }],
   };
 
@@ -133,15 +183,16 @@ export async function getExpenses(filter?: {
     queryBody.filter = filters[0];
   }
 
-  const response = await notionFetch(`/databases/${DATABASE_ID}/query`, {
-    method: "POST",
-    body: JSON.stringify(queryBody),
-  });
+  const response = await notionFetch<NotionQueryResponse>(
+    `/databases/${DATABASE_ID}/query`,
+    {
+      method: "POST",
+      body: JSON.stringify(queryBody),
+    }
+  );
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (response.results || []).map((page: any) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const props = page.properties as Record<string, any>;
+  return (response.results || []).map((page) => {
+    const props = page.properties;
     return {
       id: page.id,
       storeName: props["항목"]?.title?.[0]?.plain_text || "",
@@ -150,11 +201,14 @@ export async function getExpenses(filter?: {
       amount: props["금액"]?.number || 0,
       department: props["부서"]?.select?.name || "",
       date: props["집행날짜"]?.date?.start || "",
-      receiptUrl: props["영수증파일/사진"]?.files?.[0]?.external?.url || props["영수증파일/사진"]?.files?.[0]?.file?.url || "",
+      receiptUrl:
+        props["영수증파일/사진"]?.files?.[0]?.external?.url ||
+        props["영수증파일/사진"]?.files?.[0]?.file?.url ||
+        "",
       memo: props["메모"]?.rich_text?.[0]?.plain_text || "",
       createdAt: page.created_time || "",
     } satisfies ExpenseRecord;
-  }) as ExpenseRecord[];
+  });
 }
 
 // 요약 통계
@@ -181,7 +235,7 @@ export async function getExpenseSummary() {
 // Notion DB 초기 설정 (프로퍼티 생성)
 export async function setupDatabase() {
   try {
-    await notionFetch(`/databases/${DATABASE_ID}`, {
+    await notionFetch<unknown>(`/databases/${DATABASE_ID}`, {
       method: "PATCH",
       body: JSON.stringify({
         properties: {

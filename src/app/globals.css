@@ -3,11 +3,6 @@
 :root {
   --background: #f8fafc;
   --foreground: #1e293b;
-  --primary: #3b82f6;
-  --primary-dark: #2563eb;
-  --success: #22c55e;
-  --danger: #ef4444;
-  --warning: #f59e0b;
 }
 
 @theme inline {

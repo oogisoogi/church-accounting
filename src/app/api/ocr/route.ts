@@ -25,8 +25,10 @@ export async function POST(request: NextRequest) {
     const result = await parseReceipt(base64, mediaType);
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
+    console.error("[api/ocr POST]", error);
+    const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { success: false, error: String(error) },
+      { success: false, error: message },
       { status: 500 }
     );
   }

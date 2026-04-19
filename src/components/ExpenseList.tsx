@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { DEPARTMENT_FILTERS } from "@/lib/constants";
 
 interface Expense {
   id: string;
@@ -12,8 +13,6 @@ interface Expense {
   date: string;
   memo: string;
 }
-
-const DEPARTMENTS = ["전체", "아동부", "중등부", "고등부", "기타"];
 
 export default function ExpenseList() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -54,7 +53,7 @@ export default function ExpenseList() {
     <div className="space-y-4">
       {/* 필터 */}
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {DEPARTMENTS.map((d) => (
+        {DEPARTMENT_FILTERS.map((d) => (
           <button
             key={d}
             onClick={() => setFilter(d)}

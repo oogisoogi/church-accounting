@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { addExpense, getExpenses } from "@/lib/notion";
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -13,8 +17,9 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json({ success: true, id: result.id });
   } catch (error) {
+    console.error("[api/expenses POST]", error);
     return NextResponse.json(
-      { success: false, error: String(error) },
+      { success: false, error: errorMessage(error) },
       { status: 500 }
     );
   }
@@ -30,8 +35,9 @@ export async function GET(request: NextRequest) {
     const expenses = await getExpenses({ department, startDate, endDate });
     return NextResponse.json({ success: true, expenses });
   } catch (error) {
+    console.error("[api/expenses GET]", error);
     return NextResponse.json(
-      { success: false, error: String(error) },
+      { success: false, error: errorMessage(error) },
       { status: 500 }
     );
   }

@@ -12,7 +12,7 @@ envContent.split("\n").forEach((line) => {
 const NOTION_API_KEY = process.env.NOTION_API_KEY!;
 const DATABASE_ID = process.env.NOTION_DATABASE_ID!;
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY!;
-const NOTION_VERSION = "2025-09-03";
+const NOTION_VERSION = "2022-06-28";
 
 interface ReceiptImage {
   url: string;
@@ -128,14 +128,15 @@ async function ocrReceipt(
 {
   "storeName": "상호명",
   "items": "구매 항목들 (쉼표로 구분)",
-  "category": "분류 (식비/교통비/숙박비/재료비/인쇄·복사/기타 중 하나)",
+  "category": "분류 - 다음 중 정확히 하나의 값으로만 응답: \\"식비\\", \\"교통비\\", \\"숙박비\\", \\"재료비\\", \\"인쇄/복사\\", \\"기타\\"",
   "amount": 총금액(숫자만),
   "date": "YYYY-MM-DD 형식의 날짜"
 }
 
 - 금액은 숫자만 입력 (원 단위). 외국 통화인 경우 원래 금액 숫자만 입력.
 - 날짜를 알 수 없으면 오늘 날짜(2026-03-16) 사용
-- 분류는 교회 맥락에서 가장 적합한 것을 선택`,
+- 분류 값은 위 목록의 한국어 문자열을 그대로 사용 (예: "인쇄/복사"는 슬래시 포함 단일 항목)
+- 교회 맥락에서 가장 적합한 분류 선택`,
             },
           ],
         },
@@ -181,9 +182,9 @@ async function registerToNotion(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      parent: { data_source_id: DATABASE_ID },
+      parent: { database_id: DATABASE_ID },
       properties: {
-        지출항목: {
+        항목: {
           title: [{ text: { content: ocrResult.storeName } }],
         },
         설명: {
@@ -214,6 +215,9 @@ async function registerToNotion(
           rich_text: [
             { text: { content: "OCR 자동 인식으로 등록된 항목" } },
           ],
+        },
+        수지: {
+          select: { name: "지출" },
         },
       },
     }),

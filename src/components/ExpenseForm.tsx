@@ -1,12 +1,18 @@
 "use client";
 
-import { useState, useRef } from "react";
-
-const DEPARTMENTS = ["아동부", "중등부", "고등부", "기타"];
-const CATEGORIES = ["식비", "교통비", "숙박비", "재료비", "인쇄/복사", "기타"];
+import { useState, useRef, useEffect } from "react";
+import { DEPARTMENTS, CATEGORIES } from "@/lib/constants";
 
 export default function ExpenseForm() {
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    storeName: string;
+    items: string;
+    category: string;
+    amount: string;
+    department: string;
+    date: string;
+    memo: string;
+  }>({
     storeName: "",
     items: "",
     category: CATEGORIES[0],
@@ -63,6 +69,11 @@ export default function ExpenseForm() {
     setReceiptFile(file);
     setPreview(URL.createObjectURL(file));
   };
+
+  useEffect(() => {
+    if (!preview) return;
+    return () => URL.revokeObjectURL(preview);
+  }, [preview]);
 
   const handleScanReceipt = async () => {
     if (!receiptFile) return;

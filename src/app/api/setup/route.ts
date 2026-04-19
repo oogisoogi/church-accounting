@@ -6,8 +6,10 @@ export async function POST() {
     const result = await setupDatabase();
     return NextResponse.json(result);
   } catch (error) {
+    console.error("[api/setup POST]", error);
+    const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { success: false, error: String(error) },
+      { success: false, error: message },
       { status: 500 }
     );
   }

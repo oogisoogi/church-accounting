@@ -11,7 +11,7 @@ envContent.split("\n").forEach((line) => {
 
 const API_KEY = process.env.NOTION_API_KEY!;
 const DATABASE_ID = process.env.NOTION_DATABASE_ID!;
-const API_VERSION = "2025-09-03";
+const API_VERSION = "2022-06-28";
 
 interface SampleExpense {
   storeName: string;
@@ -70,15 +70,16 @@ async function createPage(expense: SampleExpense) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      parent: { data_source_id: DATABASE_ID },
+      parent: { database_id: DATABASE_ID },
       properties: {
-        "지출항목": { title: [{ text: { content: expense.storeName } }] },
+        "항목": { title: [{ text: { content: expense.storeName } }] },
         "설명": { rich_text: [{ text: { content: expense.items } }] },
         "분류": { select: { name: expense.category } },
         "금액": { number: expense.amount },
         "부서": { select: { name: expense.department } },
         "집행날짜": { date: { start: expense.date } },
         "메모": { rich_text: [{ text: { content: expense.memo } }] },
+        "수지": { select: { name: "지출" } },
       },
     }),
   });

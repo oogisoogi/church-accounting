@@ -49,9 +49,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, url: fileUrl, filename });
     }
   } catch (error) {
-    console.error("Upload error:", error);
+    console.error("[api/upload POST]", error);
+    const message = error instanceof Error ? error.message : "파일 업로드에 실패했습니다";
     return NextResponse.json(
-      { success: false, error: "파일 업로드에 실패했습니다" },
+      { success: false, error: message },
       { status: 500 }
     );
   }

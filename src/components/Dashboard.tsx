@@ -31,6 +31,10 @@ export default function Dashboard() {
   };
 
   const handleSetup = async () => {
+    const ok = window.confirm(
+      "주의: Notion DB의 select 옵션(분류·부서)이 기본값으로 덮어쓰기될 수 있습니다.\n\n이미 운영 중인 DB라면 실행하지 마세요. 계속하시겠습니까?"
+    );
+    if (!ok) return;
     setSetupMsg("설정 중...");
     try {
       const res = await fetch("/api/setup", { method: "POST" });
@@ -154,8 +158,8 @@ export default function Dashboard() {
       <div className="bg-white rounded-xl p-4 shadow-sm">
         <h3 className="font-semibold text-gray-800 mb-2">Notion DB 설정</h3>
         <p className="text-xs text-gray-500 mb-3">
-          처음 사용 시 한 번만 실행하세요. Notion DB의 프로퍼티를 자동으로
-          설정합니다.
+          최초 1회만 실행하세요. 이미 운영 중인 DB에 실행하면 select 옵션이
+          초기화될 수 있습니다.
         </p>
         <button
           onClick={handleSetup}
