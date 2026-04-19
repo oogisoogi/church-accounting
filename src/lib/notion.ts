@@ -98,7 +98,7 @@ export async function addExpense(expense: ExpenseRecord) {
     "항목": {
       title: [{ text: { content: expense.storeName } }],
     },
-    "설명": {
+    "구매내역": {
       rich_text: [{ text: { content: expense.items } }],
     },
     "분류": {
@@ -122,7 +122,7 @@ export async function addExpense(expense: ExpenseRecord) {
   };
 
   if (expense.receiptUrl) {
-    properties["영수증파일/사진"] = {
+    properties["영수증"] = {
       files: [
         {
           type: "external",
@@ -196,14 +196,14 @@ export async function getExpenses(filter?: {
     return {
       id: page.id,
       storeName: props["항목"]?.title?.[0]?.plain_text || "",
-      items: props["설명"]?.rich_text?.[0]?.plain_text || "",
+      items: props["구매내역"]?.rich_text?.[0]?.plain_text || "",
       category: props["분류"]?.select?.name || "",
       amount: props["금액"]?.number || 0,
       department: props["부서"]?.select?.name || "",
       date: props["집행날짜"]?.date?.start || "",
       receiptUrl:
-        props["영수증파일/사진"]?.files?.[0]?.external?.url ||
-        props["영수증파일/사진"]?.files?.[0]?.file?.url ||
+        props["영수증"]?.files?.[0]?.external?.url ||
+        props["영수증"]?.files?.[0]?.file?.url ||
         "",
       memo: props["메모"]?.rich_text?.[0]?.plain_text || "",
       createdAt: page.created_time || "",
@@ -240,7 +240,7 @@ export async function setupDatabase() {
       body: JSON.stringify({
         properties: {
           "항목": { title: {} },
-          "설명": { rich_text: {} },
+          "구매내역": { rich_text: {} },
           "분류": {
             select: {
               options: [
